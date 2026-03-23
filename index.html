@@ -1,0 +1,172 @@
+<section class="page-header">
+    <div>
+      <h1>{{ title }}</h1>
+      <p class="subtitle">Estado: {{ getStatusLabel() }}</p>
+    </div>
+  </section>
+
+  @switch (status) {
+    @case ('loading') {
+      <section class="card status-panel">
+        <h2>Cargando catálogo...</h2>
+        <p>Espera un momento.</p>
+      </section>
+    }
+
+    @case ('error') {
+      <section class="card status-panel error-panel">
+        <h2>Ocurrió un error cargando productos.</h2>
+        <p>Intenta volver al estado listo.</p>
+        <button type="button" class="primary-button" (click)="setStatus('ready')">
+          Volver a ready
+        </button>
+      </section>
+    }
+
+    @default {
+      <section class="workspace">
+        <aside class="card filters-panel">
+          <h2>Filtros</h2>
+
+          <label class="field">
+            <span>Buscar por nombre</span>
+            <input
+              [value]="filterText"
+              (input)="filterText = $any($event.target).value"
+              placeholder="Ej: camiseta"
+            />
+          </label>
+
+          <label class="field">
+            <span>Categoría</span>
+            <select
+              [value]="filterCategory"
+              (change)="filterCategory = $any($event.target).value"
+            >
+              <option value="">Todas</option>
+              @for (category of categories; track category) {
+                <option [value]="category">{{ category }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="checkbox-field">
+            <input
+              type="checkbox"
+              [checked]="showOnlyActive"
+              (change)="showOnlyActive = $any($event.target).checked"
+            />
+            <span>Mostrar solo activos</span>
+          </label>
+
+          <div class="filter-actions">
+            <button type="button" class="secondary-button" (click)="clearFilters()">
+              Limpiar filtros
+            </button>
+            <p>{{ filteredProducts.length }} productos visibles</p>
+          </div>
+        </aside>
+
+        <section class="card catalog-panel">
+          <h2>Productos</h2>
+
+          @if (filteredProducts.length) {
+            <ul class="product-list">
+              @for (p of filteredProducts; track p.id) {
+                <li
+                  class="product-item"
+                  [class.is-selected]="selectedProduct?.id === p.id"
+                  [class.is-inactive]="!p.active"
+                >
+                  <div class="product-main">
+                    <div class="product-copy">
+                      <div class="product-title-row">
+                        <strong>{{ p.name }}</strong>
+                        @if (!p.active) {
+                          <span class="badge muted-badge">Inactivo</span>
+                        }
+                        @if (isPremium(p)) {
+                          <span class="badge premium-badge">Premium</span>
+                        }
+                        @if (p.stock === 0) {
+                          <span class="badge danger-badge">Sin stock</span>
+                        }
+                      </div>
+                      <p class="product-meta">
+                        ${{ formatPrice(p.price) }} · stock: {{ p.stock }} · {{ p.category }}
+                      </p>
+                    </div>
+
+                    <div class="product-actions">
+                      <button type="button" class="ghost-button" (click)="selectProduct(p)">
+                        Ver detalle
+                      </button>
+                      <button type="button" class="ghost-button" (click)="toggleActive(p)">
+                        Activar/Desactivar
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="empty-state">
+              <h3>Sin resultados</h3>
+              <p>Los filtros no coinciden con ningún producto.</p>
+            </div>
+          }
+        </section>
+
+        <aside class="card detail-panel">
+          <h2>Detalle</h2>
+
+          @if (selectedProduct) {
+            <div class="detail-header">
+              <strong>{{ selectedProduct.name }}</strong>
+              <div class="detail-badges">
+                <span class="badge category-badge">{{ selectedProduct.category }}</span>
+                @if (isPremium(selectedProduct)) {
+                  <span class="badge premium-badge">Premium</span>
+                }
+              </div>
+            </div>
+
+            <dl class="detail-list">
+              <div>
+                <dt>Precio</dt>
+                <dd>${{ formatPrice(selectedProduct.price) }}</dd>
+              </div>
+              <div>
+                <dt>Stock</dt>
+                <dd>{{ selectedProduct.stock }}</dd>
+              </div>
+              <div>
+                <dt>Activo</dt>
+                <dd>{{ selectedProduct.active }}</dd>
+              </div>
+            </dl>
+
+            @if (selectedProduct.description) {
+              <p class="detail-description">
+                <strong>Descripción:</strong> {{ selectedProduct.description }}
+              </p>
+            } @else {
+              <p class="detail-description empty-description">
+                Este producto no tiene descripción.
+              </p>
+            }
+
+            <button type="button" class="primary-button" (click)="clearSelection()">
+              Cerrar detalle
+            </button>
+          } @else {
+            <div class="empty-state">
+              <h3>Sin selección</h3>
+              <p>Selecciona un producto para ver el detalle sin recargar la página.</p>
+            </div>
+          }
+        </aside>
+      </section>
+    }
+  }
+</main>
